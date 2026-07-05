@@ -17,28 +17,37 @@ def renderRow (guess : String) (tiles : Array Tile) : String :=
   let letters := " ".intercalate (guess.toUpper.toList.map (·.toString))
   s!"{squares}   {letters}"
 
-partial def loop (answer : String) (remaining : Nat) : IO Unit := do
+def loadVocabulary (n : Nat) : IO (List String) := do
+  let contents ← IO.FS.readFile "dictionary.txt"
+  return contents.splitOn "\n" |>.map (·.trimAscii.toString) |>.filter (·.length == n)
+
+def getRandomWord (words : List String) : IO String := do
+  if words.isEmpty then
+    return "EMPTY"
+  let arr := words.toArray
+  let i ← IO.rand 0 (arr.size - 1)
+  return arr[i]!
+
+partial def loop (answer : String) (wordLen : Nat) (remaining : Nat) : IO Unit := do
   if remaining == 0 then
     IO.println s!"Out of guesses — the word was {answer.toUpper}."
     return
   IO.print s!"Guess ({remaining} left): "
   let stdin ← IO.getStdin
-  let guess := (← stdin.getLine).trimAscii.copy 
-  if guess.positions.length != answer.length then
-    IO.println s!"Please enter a {answer.length}-letter word."
-    loop answer remaining
+  let guess := (← stdin.getLine).trimAscii.copy
+  if guess.positions.length != wordLen then
+    IO.println s!"Please enter a {wordLen}-letter word."
+    loop answer wordLen remaining
   else
     let tiles := score answer guess
     IO.println (renderRow guess tiles)
     if isWin tiles then
       IO.println "You got it! 🎉"
     else
-      loop answer (remaining - 1)
+      loop answer wordLen (remaining - 1)
 
 def main : IO Unit := do
-  let answer := "SLATE"   -- swap in your own word, or a random pick from a list
+  let vocabulary ← loadVocabulary
+  let answer ← getRandomWord vocabulary
   IO.println s!"Wordle (Lean edition) — guess the {answer.length}-letter word.\n"
   loop answer 6
-
-
-

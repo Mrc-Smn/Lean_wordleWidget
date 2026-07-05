@@ -1,29 +1,14 @@
-
-/-
-  Wordle as an infoview widget.
-
-  Split, because Lean widgets can't hold React state or attach Lean
-  functions as click handlers:
-    • Lean owns the LOGIC — `wordleScore` (an RPC method wrapping the engine).
-    • JavaScript/React owns the UI + state, and calls back into Lean per guess.
-
-  Needs a recent Lean 4 toolchain and the VS Code Lean extension. No extra
-  dependency: this uses core Lean widgets (`Widget.Module`), not ProofWidgets.
-  Open this file, put the cursor on `#widget wordleWidget`, watch the infoview.
--/
 import Lean
 import Wordle
 open Lean Server Wordle
 
-/-- Sent from the widget to the scoring RPC. -/
 structure ScoreParams where
   answer : String
   guess  : String
 deriving FromJson, ToJson
 
-/-- Returned to the widget: one label per tile. -/
 structure ScoreResult where
-  tiles : Array String   -- each is "correct" | "present" | "absent"
+  tiles : Array String   -- "correct" | "present" | "absent"
 deriving FromJson, ToJson
 
 /-- The Lean side of the game. `@[server_rpc_method]` makes it callable from
@@ -37,8 +22,7 @@ def wordleScore (p : ScoreParams) : RequestM (RequestTask ScoreResult) :=
       | .absent  => "absent"
     return { tiles := labels }
 
-/-- The interactive board. All state lives in React; every submitted guess is
-    scored by the Lean RPC above, so Lean stays the source of truth. -/
+
 @[widget_module]
 def wordleWidget : Widget.Module where
   javascript := "
@@ -93,5 +77,5 @@ export default function (props) {
 }
 "
 
--- Put your cursor on the next line; the board renders in the infoview panel.
+-- Put your cursor here
 #widget wordleWidget
