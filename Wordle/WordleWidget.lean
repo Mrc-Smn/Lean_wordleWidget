@@ -104,6 +104,5 @@ export default function (props) {
 }
 "
 
--- Put your cursor here and use: #widget Wordle.wordleWidget
-
+-- Put your cursor here
 #widget wordleWidget

@@ -1,11 +1,7 @@
 
 /-
-  Wordle engine — pure Lean.
+  Wordle engine but in Lean.
 
-  `score` matches standard Wordle behaviour, including the tricky part:
-  greens are assigned first and consume a letter from the answer's "pool"
-  before yellows are considered, so duplicate letters colour correctly.
-  (Verified against known cases like ALLOY/LOLLY and EERIE/THERE.)
 -/
 namespace Wordle
 
@@ -21,11 +17,7 @@ private def letterIndex? (c : Char) : Option Nat :=
   let n := c.toUpper.toNat
   if 65 ≤ n ∧ n ≤ 90 then some (n - 65) else none
 
-/-- Score `guess` against `answer`, one `Tile` per guessed letter.
-
-    Uses Lean's imperative-in-`do` features (`let mut`, `for`) inside the
-    `Id` monad — the mutation is entirely local, so `score` is still a pure
-    function: same inputs, same output, no effects. -/
+/-- Score `guess` against `answer`, one `Tile` per guessed letter. -/
 def score (answer guess : String) : Array Tile := Id.run do
   let a := answer.toUpper.toList.toArray
   let g := guess.toUpper.toList.toArray
@@ -73,5 +65,3 @@ def getRandomWord (words : List String) : IO String := do
   return arr[i]!
 
 end Wordle
-
-

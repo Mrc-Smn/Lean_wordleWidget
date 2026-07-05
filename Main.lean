@@ -1,9 +1,7 @@
 
 /-
-  Terminal Wordle — a fully-Lean front-end for the engine.
-  Same recursion-as-loop shape as the `cat` example: `loop` calls itself
-  with a smaller `remaining`, and the base cases end the game.
--/
+  Terminal Wordle
+  -/
 import Wordle
 open Wordle
 
