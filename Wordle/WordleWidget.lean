@@ -19,6 +19,16 @@ structure RandomWordResult where
   word : String
 deriving FromJson, ToJson
 
+structure ValidateParams where
+  guess   : String
+  wordLen : Nat
+deriving FromJson, ToJson
+
+structure ValidateResult where
+  valid  : Bool
+  reason : String   -- "" when valid, else the message to show
+deriving FromJson, ToJson
+
 /-- The Lean side of the game. `@[server_rpc_method]` makes it callable from
     the widget's JavaScript by name (`'wordleScore'`). -/
 @[server_rpc_method]
@@ -37,6 +47,20 @@ def getRandomWordRPC (p : RandomWordParams) : RequestM (RequestTask RandomWordRe
     let words ← loadVocabulary p.wordLen
     let word ← getRandomWord words
     return { word }
+
+/-- Validate a guess with the *same* guards as the terminal game
+    (`Main.lean`): correct length, and membership in the dictionary. -/
+@[server_rpc_method]
+def validateGuess (p : ValidateParams) : RequestM (RequestTask ValidateResult) :=
+  RequestM.asTask do
+    let g := p.guess.trimAscii.copy
+    if g.length != p.wordLen then
+      return { valid := false, reason := s!"Please enter a {p.wordLen}-letter word." }
+    let words ← loadVocabulary p.wordLen
+    if g.toUpper ∈ words.map (·.toUpper) then
+      return { valid := true, reason := "" }
+    else
+      return { valid := false, reason := "That's not a valid word." }
 
 
 @[widget_module]
@@ -72,7 +96,8 @@ export default function (props) {
 
   async function submit() {
     const g = current.toUpperCase();
-    if (g.length !== len) { setMsg('Enter a ' + len + '-letter word'); return; }
+    const v = await rs.call('validateGuess', { guess: g, wordLen: len });
+    if (!v.valid) { setMsg(v.reason); return; }
     const res = await rs.call('wordleScore', { answer, guess: g });
     const row = { guess: g, tiles: res.tiles };
     const nb = [...board, row];
