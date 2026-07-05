@@ -11,6 +11,14 @@ structure ScoreResult where
   tiles : Array String   -- "correct" | "present" | "absent"
 deriving FromJson, ToJson
 
+structure RandomWordParams where
+  wordLen : Nat
+deriving FromJson, ToJson
+
+structure RandomWordResult where
+  word : String
+deriving FromJson, ToJson
+
 /-- The Lean side of the game. `@[server_rpc_method]` makes it callable from
     the widget's JavaScript by name (`'wordleScore'`). -/
 @[server_rpc_method]
@@ -21,6 +29,19 @@ def wordleScore (p : ScoreParams) : RequestM (RequestTask ScoreResult) :=
       | .present => "present"
       | .absent  => "absent"
     return { tiles := labels }
+
+/-- Get a random word of given length from dictionary. -/
+@[server_rpc_method]
+def getRandomWordRPC (p : RandomWordParams) : RequestM (RequestTask RandomWordResult) :=
+  RequestM.asTask do
+    let contents ← IO.FS.readFile "dictionary.txt"
+    let words := contents.splitOn "\n" |>.map (·.trimAscii.toString) |>.filter (·.length == p.wordLen)
+    if words.isEmpty then
+      return { word := "EMPTY" }
+    else
+      let arr := words.toArray
+      let i ← IO.rand 0 (arr.size - 1)
+      return { word := arr[i]! }
 
 
 @[widget_module]
@@ -33,12 +54,23 @@ const e = React.createElement;
 const COLORS = { correct: '#6aaa64', present: '#c9b458', absent: '#787c7e' };
 
 export default function (props) {
-  const answer = (props.answer || 'SLATE').toUpperCase();
-  const len = answer.length;
+  const wordLen = props.wordLen ? Number(props.wordLen) : 5;
   const rs = useRpcSession();
-  const [board, setBoard]     = React.useState([]);   // [{guess, tiles}]
+  const [answer, setAnswer]   = React.useState(null);
+  const [board, setBoard]     = React.useState([]);
   const [current, setCurrent] = React.useState('');
   const [msg, setMsg]         = React.useState('');
+  const len = wordLen;
+
+  React.useEffect(() => {
+    if (!props.answer) {
+      rs.call('getRandomWordRPC', { wordLen }).then(res => setAnswer(res.word.toUpperCase()));
+    } else {
+      setAnswer(props.answer.toUpperCase());
+    }
+  }, [props.answer, props.wordLen]);
+
+  if (answer === null) return e('div', null, 'Loading...');
 
   const won  = board.some(r => r.tiles.every(t => t === 'correct'));
   const done = won || board.length >= 6;
@@ -77,5 +109,6 @@ export default function (props) {
 }
 "
 
--- Put your cursor here
+-- Put your cursor here and use: #widget Wordle.wordleWidget
+
 #widget wordleWidget

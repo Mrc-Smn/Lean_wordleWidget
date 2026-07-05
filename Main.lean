@@ -46,8 +46,9 @@ partial def loop (answer : String) (wordLen : Nat) (remaining : Nat) : IO Unit :
     else
       loop answer wordLen (remaining - 1)
 
-def main : IO Unit := do
-  let vocabulary ← loadVocabulary
+def main (args : List String) : IO Unit := do
+  let wordLen := if args.isEmpty then 5 else args[0]!.toNat? |>.getD 5
+  let vocabulary ← loadVocabulary wordLen
   let answer ← getRandomWord vocabulary
-  IO.println s!"Wordle (Lean edition) — guess the {answer.length}-letter word.\n"
-  loop answer 6
+  IO.println s!"Wordle (Lean edition) — guess the {wordLen}-letter word.\n"
+  loop answer wordLen 6

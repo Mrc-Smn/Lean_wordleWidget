@@ -1,6 +1,6 @@
 
 name = "wordle"
-defaultTargets = ["wordle"]
+defaultTargets = ["wordle", "Wordle", "WordleWidget"]
 
 # The engine + widget modules
 [[lean_lib]]
@@ -9,6 +9,7 @@ name = "Wordle"
 # Also expose the widget file as part of the library build
 [[lean_lib]]
 name = "WordleWidget"
+roots = ["Wordle.WordleWidget"]
 
 # The terminal game
 [[lean_exe]]
