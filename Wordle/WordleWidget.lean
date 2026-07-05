@@ -34,14 +34,9 @@ def wordleScore (p : ScoreParams) : RequestM (RequestTask ScoreResult) :=
 @[server_rpc_method]
 def getRandomWordRPC (p : RandomWordParams) : RequestM (RequestTask RandomWordResult) :=
   RequestM.asTask do
-    let contents ← IO.FS.readFile "dictionary.txt"
-    let words := contents.splitOn "\n" |>.map (·.trimAscii.toString) |>.filter (·.length == p.wordLen)
-    if words.isEmpty then
-      return { word := "EMPTY" }
-    else
-      let arr := words.toArray
-      let i ← IO.rand 0 (arr.size - 1)
-      return { word := arr[i]! }
+    let words ← loadVocabulary p.wordLen
+    let word ← getRandomWord words
+    return { word }
 
 
 @[widget_module]

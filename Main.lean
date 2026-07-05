@@ -17,17 +17,6 @@ def renderRow (guess : String) (tiles : Array Tile) : String :=
   let letters := " ".intercalate (guess.toUpper.toList.map (·.toString))
   s!"{squares}   {letters}"
 
-def loadVocabulary (n : Nat) : IO (List String) := do
-  let contents ← IO.FS.readFile "dictionary.txt"
-  return contents.splitOn "\n" |>.map (·.trimAscii.toString) |>.filter (·.length == n)
-
-def getRandomWord (words : List String) : IO String := do
-  if words.isEmpty then
-    return "EMPTY"
-  let arr := words.toArray
-  let i ← IO.rand 0 (arr.size - 1)
-  return arr[i]!
-
 partial def loop (answer : String) (wordLen : Nat) (remaining : Nat) : IO Unit := do
   if remaining == 0 then
     IO.println s!"Out of guesses — the word was {answer.toUpper}."

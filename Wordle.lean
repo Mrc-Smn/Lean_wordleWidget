@@ -59,6 +59,19 @@ def score (answer guess : String) : Array Tile := Id.run do
 /-- Every tile green? -/
 def isWin (tiles : Array Tile) : Bool := tiles.all (· == Tile.correct)
 
+/-- Load words of exactly `n` letters from dictionary.txt. -/
+def loadVocabulary (n : Nat) : IO (List String) := do
+  let contents ← IO.FS.readFile "dictionary.txt"
+  return contents.splitOn "\n" |>.map (·.trimAscii.toString) |>.filter (·.length == n)
+
+/-- Pick a random word from a list, returns "EMPTY" if empty. -/
+def getRandomWord (words : List String) : IO String := do
+  if words.isEmpty then
+    return "EMPTY"
+  let arr := words.toArray
+  let i ← IO.rand 0 (arr.size - 1)
+  return arr[i]!
+
 end Wordle
 
 
